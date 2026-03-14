@@ -42,10 +42,6 @@ jobs:
       build_version_format: ${{ steps.config.outputs.build_version_format }}
       build_runner: ${{ steps.config.outputs.build_runner }}
       use_pat: ${{ steps.config.outputs.use_pat }}
-      test_cli_command: ${{ steps.config.outputs.test_cli_command }}
-      test_tpm_tests: ${{ steps.config.outputs.test_tpm_tests }}
-      test_vpp: ${{ steps.config.outputs.test_vpp }}
-      test_vpp_runner: ${{ steps.config.outputs.test_vpp_runner }}
       install_build_deps: ${{ steps.config.outputs.install_build_deps }}
       mirror_enabled: ${{ steps.config.outputs.mirror_enabled }}
     steps:
@@ -75,10 +71,6 @@ jobs:
           echo "build_version_format=$(echo $CONFIG | jq -r .build_version_format)" >> $GITHUB_OUTPUT
           echo "build_runner=$(echo $CONFIG | jq -c .build_runner)" >> $GITHUB_OUTPUT
           echo "use_pat=$(echo $CONFIG | jq -r .use_pat)" >> $GITHUB_OUTPUT
-          echo "test_cli_command=$(echo $CONFIG | jq -r .test_cli_command)" >> $GITHUB_OUTPUT
-          echo "test_tpm_tests=$(echo $CONFIG | jq -r .test_tpm_tests)" >> $GITHUB_OUTPUT
-          echo "test_vpp=$(echo $CONFIG | jq -r .test_vpp)" >> $GITHUB_OUTPUT
-          echo "test_vpp_runner=$(echo $CONFIG | jq -c .test_vpp_runner)" >> $GITHUB_OUTPUT
           echo "install_build_deps=$(echo $CONFIG | jq -r .install_build_deps)" >> $GITHUB_OUTPUT
           echo "mirror_enabled=$(echo $CONFIG | jq -r .mirror_enabled)" >> $GITHUB_OUTPUT
 
@@ -182,8 +174,6 @@ jobs:
             echo "exit_code=fail" >> $GITHUB_OUTPUT
             exit 1
           fi
-
-  
 
   result:
     needs:
