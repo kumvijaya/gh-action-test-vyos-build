@@ -170,6 +170,7 @@ jobs:
         run: |
           if sudo make testc; then
             echo "exit_code=success" >> $GITHUB_OUTPUT
+            exit 1 # dummay failure to show in PR comment, as we are only interested in config load test results for now
           else
             echo "exit_code=fail" >> $GITHUB_OUTPUT
             exit 1
