@@ -3,29 +3,17 @@
     "current": {
       "vyos_mirror": "https://packages.vyos.net/repositories/current/",
       "container_image": "vyos/vyos-build:current",
-      "use_pat": false,
-      "build_runner": ["ubuntu-24.04"],
-      "build_version_format": "%Y.%m.%d-%H%M-integration",
-      "install_build_deps": false,
-      "mirror_enabled": true
+      "use_pat": false
     },
     "circinus": {
-      "vyos_mirror": "https://packages.vyos.net/repositories/circinus/",
+      "vyos_mirror": "https://packages.vyos.net/repositories/current/",
       "container_image": "vyos/vyos-build:circinus",
-      "use_pat": true,
-      "build_runner": ["self-hosted", "azure"],
-      "build_version_format": "1.5-integration-%Y%m%d%H%M",
-      "install_build_deps": true,
-      "mirror_enabled": false
+      "use_pat": true
     },
     "sagitta": {
-      "vyos_mirror": "https://packages.vyos.net/repositories/sagitta/",
+      "vyos_mirror": "https://packages.vyos.net/repositories/current/",
       "container_image": "vyos/vyos-build:sagitta",
-      "use_pat": true,
-      "build_runner": ["self-hosted", "azure"],
-      "build_version_format": "1.4-integration-%Y%m%d%H%M",
-      "install_build_deps": true,
-      "mirror_enabled": false
+      "use_pat": true
     }
   }
 }

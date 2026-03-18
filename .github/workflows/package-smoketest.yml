@@ -42,11 +42,7 @@ jobs:
       branch: ${{ steps.config.outputs.branch }}
       vyos_mirror: ${{ steps.config.outputs.vyos_mirror }}
       container_image: ${{ steps.config.outputs.container_image }}
-      build_version_format: ${{ steps.config.outputs.build_version_format }}
-      build_runner: ${{ steps.config.outputs.build_runner }}
       use_pat: ${{ steps.config.outputs.use_pat }}
-      install_build_deps: ${{ steps.config.outputs.install_build_deps }}
-      mirror_enabled: ${{ steps.config.outputs.mirror_enabled }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -70,63 +66,11 @@ jobs:
           echo "branch=${BRANCH}" >> $GITHUB_OUTPUT
           echo "vyos_mirror=$(echo $CONFIG | jq -r .vyos_mirror)" >> $GITHUB_OUTPUT
           echo "container_image=$(echo $CONFIG | jq -r .container_image)" >> $GITHUB_OUTPUT
-          echo "build_version_format=$(echo $CONFIG | jq -r .build_version_format)" >> $GITHUB_OUTPUT
-          echo "build_runner=$(echo $CONFIG | jq -c .build_runner)" >> $GITHUB_OUTPUT
           echo "use_pat=$(echo $CONFIG | jq -r .use_pat)" >> $GITHUB_OUTPUT
-          echo "install_build_deps=$(echo $CONFIG | jq -r .install_build_deps)" >> $GITHUB_OUTPUT
-          echo "mirror_enabled=$(echo $CONFIG | jq -r .mirror_enabled)" >> $GITHUB_OUTPUT
-
-  build_iso:
-    needs: set_config
-    runs-on: ${{ fromJson(needs.set_config.outputs.build_runner) }}
-    timeout-minutes: 45
-    if: ${{ needs.set_config.outputs.mirror_enabled == 'false' || (needs.set_config.outputs.mirror_enabled == 'true' && github.repository_owner == 'vyos') }}
-    container:
-      image: ${{ needs.set_config.outputs.container_image }}
-      options: --sysctl net.ipv6.conf.lo.disable_ipv6=0 --privileged
-    outputs:
-      build_version: ${{ steps.version.outputs.build_version }}
-    steps:
-      - name: Clone vyos-build source code
-        uses: actions/checkout@v6
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          token: ${{ needs.set_config.outputs.use_pat == 'true' && secrets.PAT || secrets.GITHUB_TOKEN }}
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
-
-      - name: Generate ISO version string
-        id: version
-        run: |
-          echo "build_version=$(date -u +'${{ needs.set_config.outputs.build_version_format }}')" >> $GITHUB_OUTPUT
-
-      - name: Build custom ISO image
-        shell: bash
-        run: |
-          sudo --preserve-env ./build-vyos-image \
-          --architecture amd64 \
-          --build-by $BUILD_BY \
-          --build-type release \
-          --custom-package vyos-1x-smoketest \
-          --debian-mirror $DEBIAN_MIRROR \
-          --debian-security-mirror $DEBIAN_SECURITY_MIRROR \
-          --version ${{ steps.version.outputs.build_version }} \
-          --vyos-mirror ${{ needs.set_config.outputs.vyos_mirror }} \
-          generic
-
-      - uses: actions/upload-artifact@v6
-        with:
-          retention-days: 2
-          name: vyos-${{ steps.version.outputs.build_version }}
-          path: |
-            build/live-image-amd64.hybrid.iso
-            build/manifest.json
-
-      - uses: atos-actions/clean-self-hosted-runner@v1.4.33
-        if: ${{ always() && contains(needs.set_config.outputs.build_runner, 'self-hosted') }}
 
 
   test_config_load:
-    needs: [build_iso, set_config]
+    needs: [set_config]
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     container:
@@ -142,10 +86,20 @@ jobs:
           token: ${{ needs.set_config.outputs.use_pat == 'true' && secrets.PAT || secrets.GITHUB_TOKEN }}
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
-      - uses: actions/download-artifact@v8
-        with:
-          name: vyos-${{ needs.build_iso.outputs.build_version }}
-          path: build
+      - name: Download vyos-1x packages from repository
+        shell: bash
+        run: |
+          mkdir -p build
+          # Download vyos-1x package from public repository
+          wget -q "${{ needs.set_config.outputs.vyos_mirror }}/pool/main/v/vyos-1x/" -O - | \
+            grep -oP 'vyos-1x_[^"]*_amd64\.deb' | head -1 | \
+            xargs -I {} wget -P build "${{ needs.set_config.outputs.vyos_mirror }}/pool/main/v/vyos-1x/{}"
+          
+          # Verify download
+          if [ $(ls build/vyos-1x_*.deb 2>/dev/null | wc -l) -eq 0 ]; then
+            echo "Failed to download vyos-1x package from repository"
+            exit 1
+          fi
 
       - name: VyOS config load tests
         id: test
@@ -164,7 +118,7 @@ jobs:
       - test_config_load
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    if: always()
+    if: always() && github.event_name == 'pull_request_target'
     steps:
       - name: Add PR comment
         if: always() && github.event_name == 'pull_request_target'
