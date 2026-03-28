@@ -45,7 +45,7 @@ jobs:
       use_pat: ${{ steps.config.outputs.use_pat }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set branch-specific configuration
         id: config
@@ -82,7 +82,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           repository: ${{ github.repository }}
-          ref: ${{ github.ref }}
+          ref: ${{ github.event.pull_request.base.ref }}
 
       - name: Generate ISO version string
         id: version
